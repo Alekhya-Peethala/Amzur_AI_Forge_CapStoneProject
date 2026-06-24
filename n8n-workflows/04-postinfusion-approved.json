@@ -1,0 +1,103 @@
+{
+  "name": "Post Infusion Approved",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "postinfusion-approved",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "webhook-1",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1,
+      "position": [250, 300]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "string": [
+            {
+              "value1": "={{$json[\"event\"]}}",
+              "operation": "equals",
+              "value2": "postinfusion.approved"
+            }
+          ]
+        }
+      },
+      "id": "if-1",
+      "name": "IF Event Type",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [450, 300]
+    },
+    {
+      "parameters": {
+        "sendTo": "={{$json[\"patient_email\"]}}",
+        "subject": "Documents Verified - SafeCare",
+        "emailType": "text",
+        "message": "Dear {{$json[\"patient_name\"]}},\n\nYour post-infusion documents for Cycle {{$json[\"cycle_number\"]}} have been verified.\n\nRequest ID: {{$json[\"request_id\"]}}\nDrug: {{$json[\"drug_name\"]}}\n\nYou can now proceed to close this cycle.\n\nBest regards,\nSafeCare Team"
+      },
+      "id": "gmail-1",
+      "name": "Send Verified Email",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2,
+      "position": [650, 300],
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "gmail-account",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{JSON.stringify({\"status\": \"ok\", \"message\": \"Email sent\"})}}"
+      },
+      "id": "respond-1",
+      "name": "Respond",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1,
+      "position": [850, 300]
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "IF Event Type",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF Event Type": {
+      "main": [
+        [
+          {
+            "node": "Send Verified Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Verified Email": {
+      "main": [
+        [
+          {
+            "node": "Respond",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {}
+}

@@ -1,0 +1,103 @@
+{
+  "name": "Documents Pending",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "documents-pending",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "webhook-1",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1,
+      "position": [250, 300]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "string": [
+            {
+              "value1": "={{$json[\"event\"]}}",
+              "operation": "equals",
+              "value2": "documents.pending"
+            }
+          ]
+        }
+      },
+      "id": "if-1",
+      "name": "IF Event Type",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [450, 300]
+    },
+    {
+      "parameters": {
+        "sendTo": "={{$json[\"patient_email\"]}}",
+        "subject": "Documents Required - SafeCare",
+        "emailType": "text",
+        "message": "Dear {{$json[\"patient_name\"]}},\n\nPlease upload the following documents for Cycle {{$json[\"cycle_number\"]}}:\n- Invoice\n- Infusion Confirmation Form\n\nRequest ID: {{$json[\"request_id\"]}}\nDrug: {{$json[\"drug_name\"]}}\n\nThese documents are required before the next cycle can be approved.\n\nBest regards,\nSafeCare Team"
+      },
+      "id": "gmail-1",
+      "name": "Send Pending Docs Email",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2,
+      "position": [650, 300],
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "gmail-account",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{JSON.stringify({\"status\": \"ok\", \"message\": \"Email sent\"})}}"
+      },
+      "id": "respond-1",
+      "name": "Respond",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1,
+      "position": [850, 300]
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "IF Event Type",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF Event Type": {
+      "main": [
+        [
+          {
+            "node": "Send Pending Docs Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Pending Docs Email": {
+      "main": [
+        [
+          {
+            "node": "Respond",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {}
+}
